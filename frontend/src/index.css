@@ -1,0 +1,188 @@
+/* =========================================================
+   THEME TOKENS — change the whole look from here.
+   Legacy aliases (--primary-color etc.) map onto the new tokens
+   so every existing inline style picks up the new palette.
+   ========================================================= */
+:root {
+  /* Brand */
+  --c-maroon: #8E2A25;
+  --c-maroon-dark: #6E1F1B;
+  --c-maroon-soft: rgba(142, 42, 37, 0.08);
+  --c-gold: #C8A24A;
+  --c-gold-soft: #F4ECD8;
+
+  /* Neutrals */
+  --c-bg: #FAF7F2;
+  --c-surface: #FFFFFF;
+  --c-sand: #F3EDE3;
+  --c-text: #2B2623;
+  --c-text-muted: #6B625C;
+  --c-border: #E7DFD3;
+
+  /* Status */
+  --c-success: #3F7D58;
+  --c-success-soft: #E6F2EA;
+  --c-warning: #B7791F;
+  --c-warning-soft: #FBF1DE;
+  --c-danger: #B4483F;
+  --c-danger-soft: #F8E7E4;
+  --c-slate: #64748B;
+  --c-slate-soft: #EEF1F5;
+
+  /* Type */
+  --font-serif: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Shape & spacing (8px scale) */
+  --space-1: 8px; --space-2: 16px; --space-3: 24px; --space-4: 32px; --space-6: 48px; --space-8: 64px;
+  --radius-sm: 8px; --radius: 12px; --radius-lg: 16px; --radius-pill: 999px;
+  --shadow-sm: 0 1px 2px rgba(43, 38, 35, 0.04);
+  --shadow: 0 4px 16px rgba(43, 38, 35, 0.06);
+  --shadow-lg: 0 12px 32px rgba(43, 38, 35, 0.10);
+  --ease: 240ms cubic-bezier(0.2, 0.6, 0.2, 1);
+
+  /* Legacy aliases used across existing components */
+  --primary-color: var(--c-maroon);
+  --primary-dark: var(--c-maroon-dark);
+  --secondary-color: #FFFFFF;
+  --background-color: var(--c-bg);
+  --surface-color: var(--c-surface);
+  --text-primary: var(--c-text);
+  --text-secondary: var(--c-text-muted);
+  --border-color: var(--c-border);
+}
+
+body.dark {
+  --c-maroon: #D9877F;
+  --c-maroon-dark: #E8A59E;
+  --c-maroon-soft: rgba(217, 135, 127, 0.12);
+  --c-gold: #D8B862;
+  --c-gold-soft: #2E2819;
+  --c-bg: #171412;
+  --c-surface: #211D1A;
+  --c-sand: #2A2420;
+  --c-text: #F2ECE4;
+  --c-text-muted: #B3A99F;
+  --c-border: #3A332D;
+  --c-success-soft: #1E2E24;
+  --c-warning-soft: #33291A;
+  --c-danger-soft: #362120;
+  --c-slate-soft: #252A31;
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --secondary-color: #171412;
+}
+
+html { scroll-behavior: smooth; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--c-bg);
+  color: var(--c-text);
+  line-height: 1.7;
+  letter-spacing: 0.005em;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color var(--ease), color var(--ease);
+}
+
+h1, h2, h3, .serif {
+  font-family: var(--font-serif);
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+img { max-width: 100%; }
+
+a { color: var(--c-maroon); text-decoration: none; transition: color var(--ease); }
+a:hover { color: var(--c-maroon-dark); }
+
+:focus-visible {
+  outline: 2px solid var(--c-gold);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background-color: var(--c-maroon);
+  color: #fff;
+  padding: 10px 22px;
+  border: none;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  transition: background-color var(--ease), transform var(--ease);
+}
+body.dark .btn { color: #1a1412; }
+.btn:hover { background-color: var(--c-maroon-dark); color: #fff; transform: translateY(-1px); }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+.btn-outline {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 20px; border-radius: var(--radius-pill);
+  border: 1px solid var(--c-border); background: transparent;
+  color: var(--c-text); font-weight: 500; font-size: 14px; cursor: pointer;
+  transition: border-color var(--ease), color var(--ease);
+}
+.btn-outline:hover { border-color: var(--c-maroon); color: var(--c-maroon); }
+
+.card {
+  background-color: var(--c-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-3);
+  border: 1px solid var(--c-border);
+  transition: box-shadow var(--ease), transform var(--ease), background-color var(--ease);
+}
+.card:hover { box-shadow: var(--shadow); }
+
+.container { max-width: 1360px; margin: 0 auto; padding: 0 28px; }
+
+.eyebrow {
+  font-size: 11.5px; font-weight: 600; letter-spacing: 0.22em;
+  text-transform: uppercase; color: var(--c-gold);
+}
+.section { padding: var(--space-8) 0; }
+.section-title { font-size: clamp(1.9rem, 3.4vw, 2.6rem); color: var(--c-text); margin: 8px 0 12px; }
+.muted { color: var(--c-text-muted); }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 12px; border-radius: var(--radius-pill);
+  border: 1px solid var(--c-border); background: var(--c-surface);
+  font-size: 12.5px; color: var(--c-text);
+}
+
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: var(--radius-pill); font-size: 11.5px; font-weight: 600; }
+.badge-success { background: var(--c-success-soft); color: var(--c-success); }
+.badge-warning { background: var(--c-warning-soft); color: var(--c-warning); }
+.badge-danger  { background: var(--c-danger-soft);  color: var(--c-danger); }
+.badge-slate   { background: var(--c-slate-soft);   color: var(--c-slate); }
+
+.lift { transition: transform var(--ease), box-shadow var(--ease); }
+.lift:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+
+.skeleton {
+  background: linear-gradient(90deg, var(--c-sand) 25%, var(--c-surface) 50%, var(--c-sand) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+  border-radius: var(--radius-sm);
+}
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+input, select, textarea { font-family: var(--font-sans); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
