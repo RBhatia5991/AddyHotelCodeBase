@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import axios from 'axios';
 import { Eye, EyeOff, Flower2, ShieldCheck } from 'lucide-react';
 import { BRAND, SHOW_DEV_TOOLS } from '../config/brand';
+import { useLanguage } from '../i18n/LanguageContext';
 import { SITE_MEDIA_DEFAULTS, readCachedSettings, siteMediaApi } from '../services/siteMedia';
 
 const inputStyle: React.CSSProperties = {
@@ -16,6 +17,7 @@ const inputStyle: React.CSSProperties = {
 };
 
 const Login = () => {
+    const { t } = useLanguage();
     const [mode, setMode] = useState<'login' | 'register'>('login');
 
     // Login state
@@ -186,22 +188,20 @@ const Login = () => {
                     <span className="brand-mark" style={{ color: 'var(--c-gold)', borderColor: 'rgba(200, 162, 74, 0.55)' }}>
                         <Flower2 size={18} />
                     </span>
-                    <span className="brand-name" style={{ color: '#fff', fontSize: 22 }}>{BRAND.name}</span>
+                    <span className="brand-name" style={{ color: '#fff', fontSize: 22 }}>{t.brand.name}</span>
                 </div>
 
                 <div style={{ maxWidth: 440, margin: 'auto 0' }}>
                     <h1 style={{ fontSize: 'clamp(2.2rem, 4vw, 3.2rem)', color: '#fff', marginBottom: 14 }}>
-                        {mode === 'login' ? 'Welcome back to the front desk' : `Join ${BRAND.name}`}
+                        {mode === 'login' ? t.login.welcomeFrontDesk : t.login.joinBrand}
                     </h1>
                     <p style={{ fontSize: 15, opacity: 0.88, lineHeight: 1.65 }}>
-                        {mode === 'login'
-                            ? 'Manage bookings, rooms and payments across Gokul, Mathura and Vrindavan.'
-                            : 'Create a guest account to view upcoming stays, download receipts and book faster.'}
+                        {mode === 'login' ? t.login.frontDeskSubtitle : t.login.joinSubtitle}
                     </p>
                 </div>
 
                 <div style={{ fontSize: 12, letterSpacing: '0.18em', textTransform: 'uppercase', opacity: 0.7 }}>
-                    {BRAND.tagline}
+                    {t.brand.tagline}
                 </div>
             </div>
 
@@ -209,12 +209,10 @@ const Login = () => {
             <div className="auth-panel">
                 <div className="card" style={{ width: '100%', maxWidth: 430, padding: '36px 32px', boxShadow: 'var(--shadow)' }}>
                     <h2 style={{ fontSize: '2rem', color: 'var(--c-text)', marginBottom: 6 }}>
-                        {mode === 'login' ? 'Sign in' : 'Create account'}
+                        {mode === 'login' ? t.login.signIn : t.login.createAccount}
                     </h2>
                     <p className="muted" style={{ fontSize: 13.5, marginBottom: 24 }}>
-                        {mode === 'login'
-                            ? 'Enter your registered email or phone number and password.'
-                            : `Register as a guest at ${BRAND.name}.`}
+                        {mode === 'login' ? t.login.signInSubtitle : t.login.registerSubtitle}
                     </p>
 
                     {/* Segmented Mode Tabs */}
@@ -249,7 +247,7 @@ const Login = () => {
                                 transition: 'all var(--ease)'
                             }}
                         >
-                            Sign in
+                            {t.login.signIn}
                         </button>
                         <button
                             type="button"
@@ -269,7 +267,7 @@ const Login = () => {
                                 transition: 'all var(--ease)'
                             }}
                         >
-                            Register
+                            {t.login.register}
                         </button>
                     </div>
 
@@ -321,8 +319,8 @@ const Login = () => {
                                 lineHeight: 1.5
                             }}
                         >
-                            To reset your password, contact our front desk at{' '}
-                            <a href={BRAND.phoneHref} style={{ fontWeight: 600 }}>{BRAND.phone}</a> or ask your property&apos;s super admin.
+                            {t.login.forgotHint}{' '}
+                            <a href={BRAND.phoneHref} style={{ fontWeight: 600 }}>{BRAND.phone}</a>
                         </div>
                     )}
 
@@ -330,7 +328,7 @@ const Login = () => {
                         <form onSubmit={handleLogin}>
                             <div style={{ marginBottom: 16 }}>
                                 <label htmlFor="login-identifier" style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
-                                    Email or mobile number
+                                    {t.login.emailOrMobile}
                                 </label>
                                 <input
                                     id="login-identifier"
@@ -348,7 +346,7 @@ const Login = () => {
                             <div style={{ marginBottom: 22 }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                                     <label htmlFor="login-password" style={{ fontSize: 13, fontWeight: 600 }}>
-                                        Password
+                                        {t.login.password}
                                     </label>
                                     <button
                                         type="button"
@@ -363,7 +361,7 @@ const Login = () => {
                                             cursor: 'pointer'
                                         }}
                                     >
-                                        Forgot password?
+                                        {t.login.forgotPassword}
                                     </button>
                                 </div>
                                 <div style={{ position: 'relative' }}>
@@ -405,11 +403,11 @@ const Login = () => {
                                 className="btn"
                                 style={{ width: '100%', padding: '12px 18px', borderRadius: 'var(--radius-sm)' }}
                             >
-                                {loading ? 'Signing in…' : 'Sign in'}
+                                {loading ? t.login.signingIn : t.login.signIn}
                             </button>
 
                             <p className="muted" style={{ textAlign: 'center', fontSize: 12.5, marginTop: 18 }}>
-                                Need access? Ask your property&apos;s super admin to add you.
+                                {t.login.needAccess}
                             </p>
 
                             {/* Development-only shortcuts — stripped from production builds */}
@@ -449,7 +447,7 @@ const Login = () => {
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 }}>
                                 <div>
                                     <label htmlFor="reg-first" style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
-                                        First name *
+                                        {t.login.firstName}
                                     </label>
                                     <input
                                         id="reg-first"
@@ -463,7 +461,7 @@ const Login = () => {
                                 </div>
                                 <div>
                                     <label htmlFor="reg-last" style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
-                                        Last name
+                                        {t.login.lastName}
                                     </label>
                                     <input
                                         id="reg-last"
@@ -478,7 +476,7 @@ const Login = () => {
 
                             <div style={{ marginBottom: 14 }}>
                                 <label htmlFor="reg-email" style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
-                                    Email address *
+                                    {t.login.emailAddress}
                                 </label>
                                 <input
                                     id="reg-email"
@@ -494,7 +492,7 @@ const Login = () => {
 
                             <div style={{ marginBottom: 14 }}>
                                 <label htmlFor="reg-phone" style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
-                                    Mobile number *
+                                    {t.login.mobileNumber}
                                 </label>
                                 <input
                                     id="reg-phone"
@@ -510,7 +508,7 @@ const Login = () => {
 
                             <div style={{ marginBottom: 22 }}>
                                 <label htmlFor="reg-password" style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
-                                    Password (min. 6 characters) *
+                                    {t.login.passwordMin}
                                 </label>
                                 <div style={{ position: 'relative' }}>
                                     <input
@@ -552,17 +550,17 @@ const Login = () => {
                                 className="btn"
                                 style={{ width: '100%', padding: '12px 18px', borderRadius: 'var(--radius-sm)' }}
                             >
-                                {loading ? 'Creating account…' : 'Create account'}
+                                {loading ? t.login.creatingAccount : t.login.createAccount}
                             </button>
 
                             <p className="muted" style={{ textAlign: 'center', fontSize: 12.5, marginTop: 18 }}>
-                                Already have an account?{' '}
+                                {t.login.alreadyHaveAccount}{' '}
                                 <button
                                     type="button"
                                     onClick={() => { setMode('login'); setError(''); setSuccessMsg(''); }}
                                     style={{ background: 'none', border: 'none', color: 'var(--c-maroon)', fontWeight: 600, cursor: 'pointer', padding: 0 }}
                                 >
-                                    Sign in
+                                    {t.login.signIn}
                                 </button>
                             </p>
                         </form>

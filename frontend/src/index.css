@@ -30,8 +30,8 @@
   --c-slate-soft: #EEF1F5;
 
   /* Type */
-  --font-serif: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Cormorant Garamond', 'Playfair Display', 'Noto Sans Devanagari', 'Noto Sans Gujarati', 'Noto Sans Hebrew', Georgia, serif;
+  --font-sans: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Gujarati', 'Noto Sans Hebrew', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
   /* Shape & spacing (8px scale) */
   --space-1: 8px; --space-2: 16px; --space-3: 24px; --space-4: 32px; --space-6: 48px; --space-8: 64px;

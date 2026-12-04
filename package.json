@@ -1,0 +1,15 @@
+{
+  "name": "addy-hotel",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Maa Bandi Guest House monorepo (frontend + backend)",
+  "scripts": {
+    "dev": "trap 'kill 0' INT TERM; npm --prefix backend run dev & npm --prefix frontend run dev & wait",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "npm --prefix backend run dev",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "build:frontend": "npm --prefix frontend run build",
+    "build:backend": "npm --prefix backend run build",
+    "lint": "npm --prefix frontend run lint"
+  }
+}

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 
 export type RoomAvailabilityStatus = 'available' | 'limited' | 'soldout';
 
@@ -41,10 +42,12 @@ export const RoomCard: React.FC<RoomCardProps> = ({
     rateUnit,
     bookUrl
 }) => {
+    const { t } = useLanguage();
     const [activeIdx, setActiveIdx] = useState(0);
     const safeImages = images.length > 0 ? images : [fallbackImage];
     const currentImg = safeImages[activeIdx] || safeImages[0];
-    const badge = AVAILABILITY_META[availability];
+    const badgeLabel = availability === 'available' ? t.rooms.available : availability === 'limited' ? t.rooms.limited : t.rooms.soldOut;
+    const badgeClass = AVAILABILITY_META[availability].className;
 
     return (
         <article
@@ -94,10 +97,10 @@ export const RoomCard: React.FC<RoomCardProps> = ({
 
                 {/* Top-right muted availability badge */}
                 <span
-                    className={badge.className}
+                    className={badgeClass}
                     style={{ position: 'absolute', top: 12, right: 12 }}
                 >
-                    {badge.label}
+                    {badgeLabel}
                 </span>
 
                 {/* Small carousel dots */}
@@ -165,17 +168,17 @@ export const RoomCard: React.FC<RoomCardProps> = ({
                         lineHeight: 1.45
                     }}
                 >
-                    Room allocated at check-in by {cityLabel} staff
+                    {t.rooms.allocatedAtCheckIn} ({cityLabel})
                 </div>
 
                 {/* Capacity & Bed Type two-column block */}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                     <div>
-                        <span className="muted" style={{ display: 'block', fontSize: 11.5 }}>Capacity</span>
+                        <span className="muted" style={{ display: 'block', fontSize: 11.5 }}>{t.rooms.capacity}</span>
                         <strong style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--c-text)' }}>{capacity}</strong>
                     </div>
                     <div>
-                        <span className="muted" style={{ display: 'block', fontSize: 11.5 }}>Bed type</span>
+                        <span className="muted" style={{ display: 'block', fontSize: 11.5 }}>{t.rooms.bedType}</span>
                         <strong style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--c-text)' }}>{bedType}</strong>
                     </div>
                 </div>
@@ -215,11 +218,11 @@ export const RoomCard: React.FC<RoomCardProps> = ({
 
                     {availability === 'soldout' ? (
                         <button type="button" className="btn" disabled style={{ padding: '9px 20px' }}>
-                            Sold out
+                            {t.rooms.soldOut}
                         </button>
                     ) : (
                         <Link to={bookUrl} className="btn" style={{ padding: '9px 22px', whiteSpace: 'nowrap' }}>
-                            Book
+                            {t.rooms.book}
                         </Link>
                     )}
                 </div>

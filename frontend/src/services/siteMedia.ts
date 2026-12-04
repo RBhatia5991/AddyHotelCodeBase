@@ -3,10 +3,62 @@ import axios from 'axios';
 const API_BASE = 'http://localhost:5002/api';
 const CACHE_KEY = 'site_media_settings_cache';
 
+export interface SiteGuide {
+    id: string;
+    name: string;
+    role: string;
+    city: string;
+    phone: string;
+    languages: string;
+    experience: string;
+    bio: string;
+    photo: string;
+}
+
+export const DEFAULT_GUIDES: SiteGuide[] = [
+    {
+        id: 'guide-1',
+        name: 'Pandit Suresh Goswami',
+        role: 'Senior Temple & Parikrama Guide',
+        city: 'Gokul & Mathura',
+        phone: '+91 98765 43211',
+        languages: 'Hindi, English, Braj',
+        experience: '15+ years',
+        bio: 'Specializes in Sheetla Mata Temple, Raman Reti, Chaurasi Khamba, and Sri Krishna Janmabhoomi darshan.',
+        photo: ''
+    },
+    {
+        id: 'guide-2',
+        name: 'Mohan Lal Sharma',
+        role: 'Vrindavan Heritage Guide',
+        city: 'Vrindavan',
+        phone: '+91 98765 43212',
+        languages: 'Hindi, English',
+        experience: '10+ years',
+        bio: 'Guides families and pilgrimage groups through Banke Bihari Temple, Prem Mandir, Nidhivan, and Yamuna aarti.',
+        photo: ''
+    }
+];
+
+export function parseSiteGuides(settings: Record<string, string>): SiteGuide[] {
+    const raw = settings.siteGuides;
+    if (!raw) return DEFAULT_GUIDES;
+    try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+            return parsed;
+        }
+        return DEFAULT_GUIDES;
+    } catch {
+        return DEFAULT_GUIDES;
+    }
+}
+
 export const SITE_MEDIA_DEFAULTS = {
     heroBgImage: '/images/guest_house/img_8480.jpg',
     siteWatermarkImage: '/images/temple_bg_clean.jpg',
     loginBgImage: '/images/temple_bg_clean.jpg',
+    managerPhoto: '/images/guest_house/img_8486.jpg',
     highlight1Image: '/images/guest_house/img_8528.jpg',
     highlight2Image: '/images/guest_house/img_8480.jpg',
     highlight3Image: '/images/guest_house/img_8522.jpg',

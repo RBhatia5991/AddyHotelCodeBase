@@ -2,12 +2,14 @@ import { useState, useEffect } from 'react'
 import { BrowserRouter as Router, Routes, Route, Link, Navigate, useLocation } from 'react-router-dom'
 import { AnnouncementBar, SiteHeader } from './components/SiteHeader'
 import { Footer } from './components/SiteSections'
+import { LanguageProvider } from './i18n/LanguageContext'
 import './App.css'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import AdminDashboard from './pages/AdminDashboard'
 import GuestDashboard from './pages/GuestDashboard'
 import Rooms from './pages/Rooms'
+import Contact from './pages/Contact'
 import BookingFlow from './pages/BookingFlow'
 import { SITE_MEDIA_DEFAULTS, siteMediaApi } from './services/siteMedia'
 
@@ -158,6 +160,7 @@ const AppContent: React.FC<{ isDarkMode: boolean; toggleTheme: () => void }> = (
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/rooms" element={<Rooms />} />
+          <Route path="/contact" element={<Contact />} />
           <Route path="/room" element={<Navigate to="/rooms" replace />} />
           <Route path="/book/:roomId" element={<BookingFlow />} />
           <Route path="/book/category/:categoryType" element={<BookingFlow />} />
@@ -206,10 +209,12 @@ function App() {
   const toggleTheme = () => setIsDarkMode(!isDarkMode);
 
   return (
-    <Router>
-      <div className="temple-watermark-bg" aria-hidden="true" />
-      <AppContent isDarkMode={isDarkMode} toggleTheme={toggleTheme} />
-    </Router>
+    <LanguageProvider>
+      <Router>
+        <div className="temple-watermark-bg" aria-hidden="true" />
+        <AppContent isDarkMode={isDarkMode} toggleTheme={toggleTheme} />
+      </Router>
+    </LanguageProvider>
   );
 }
 

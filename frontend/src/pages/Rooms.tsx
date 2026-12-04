@@ -4,6 +4,7 @@ import { AlertCircle, Check, Clock, KeyRound, MapPin, Phone, RefreshCw } from 'l
 import { roomApi, guestHouseApi, type ApiRoom, type ApiCategory, type ApiGuestHouse } from '../services/api';
 import { readCachedSettings, resolveRoomImages, siteMediaApi } from '../services/siteMedia';
 import { RoomCard, type RoomAvailabilityStatus } from '../components/RoomCard';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface CategoryTemplate {
     id: 'ac' | 'non-ac' | 'hall';
@@ -80,8 +81,8 @@ const FALLBACK_PROPERTIES: ApiGuestHouse[] = [
     {
         id: 'prop-7',
         dbId: 7,
-        hotel_name: 'Maa Bandi Guest House - Gokul',
-        name: 'Maa Bandi Guest House - Gokul',
+        hotel_name: 'MBAM Sheetla Mata Guest House - Gokul',
+        name: 'MBAM Sheetla Mata Guest House - Gokul',
         property_type: 'Guest House',
         description: 'Peaceful spiritual guest house along the sacred Yamuna ghats in Gokul, ideal for yatris and families seeking tranquility.',
         address_line: 'Main Parikrama Marg, Near Gokul Temple',
@@ -143,6 +144,7 @@ const FALLBACK_PROPERTIES: ApiGuestHouse[] = [
 ];
 
 const Rooms: React.FC = () => {
+    const { t } = useLanguage();
     const [searchParams, setSearchParams] = useSearchParams();
     const [properties, setProperties] = useState<ApiGuestHouse[]>(FALLBACK_PROPERTIES);
     const [selectedPropertyId, setSelectedPropertyId] = useState<number | 'all'>('all');
@@ -281,12 +283,12 @@ const Rooms: React.FC = () => {
             <div className="container">
                 {/* 1. Page Header */}
                 <div style={{ textAlign: 'center', maxWidth: 680, margin: '0 auto 32px' }}>
-                    <span className="eyebrow">3 locations · 3 room categories</span>
+                    <span className="eyebrow">{t.rooms.eyebrow}</span>
                     <h1 className="section-title" style={{ fontSize: 'clamp(2.2rem, 4.4vw, 3.2rem)' }}>
-                        Stay in three holy locations
+                        {t.rooms.title}
                     </h1>
                     <p className="muted" style={{ fontSize: 15, marginBottom: 24 }}>
-                        Choose Gokul, Mathura or Vrindavan, then pick AC, Non-AC or a Hall. Your exact room is allocated at check-in by our staff.
+                        {t.rooms.subtitle}
                     </p>
 
                     {/* Slim Front Desk Policy Info Bar */}
@@ -317,8 +319,8 @@ const Rooms: React.FC = () => {
                             <KeyRound size={17} />
                         </span>
                         <p className="muted" style={{ fontSize: 13, lineHeight: 1.5, margin: 0 }}>
-                            <strong style={{ color: 'var(--c-text)' }}>Front desk room allocation.</strong>{' '}
-                            Bookings are made by category. Specific room numbers are given on arrival so rooms are fresh and ready.
+                            <strong style={{ color: 'var(--c-text)' }}>{t.rooms.policyTitle}</strong>{' '}
+                            {t.rooms.policyBody}
                         </p>
                     </div>
                 </div>
@@ -374,12 +376,12 @@ const Rooms: React.FC = () => {
                             background: selectedPropertyId === 'all' ? undefined : 'var(--c-surface)'
                         }}
                     >
-                        All {properties.length} locations
+                        {t.rooms.allLocations}
                     </button>
 
                     {properties.map(prop => {
                         const isSelected = selectedPropertyId === prop.dbId;
-                        const shortCity = prop.city.includes(',') ? prop.city.split(',')[0].trim() : prop.city;
+                        const shortCity = prop.dbId === 7 ? t.search.gokul : prop.dbId === 2 ? t.search.mathura : prop.dbId === 3 ? t.search.vrindavan : (prop.city.includes(',') ? prop.city.split(',')[0].trim() : prop.city);
                         return (
                             <button
                                 key={prop.dbId}
@@ -409,7 +411,7 @@ const Rooms: React.FC = () => {
                             className="btn-outline"
                             style={{ padding: '9px 16px', fontSize: 13 }}
                         >
-                            Clear room filter ({selectedCategory.toUpperCase()}) ×
+                            {t.rooms.clearFilter} ({selectedCategory.toUpperCase()}) ×
                         </button>
                     )}
                 </div>
@@ -463,7 +465,7 @@ const Rooms: React.FC = () => {
                                     >
                                         <div style={{ flex: '1 1 420px' }}>
                                             <span className="eyebrow" style={{ color: 'var(--c-text-muted)', letterSpacing: '0.16em' }}>
-                                                Location {orderIdx + 1} of {properties.length} · {shortCity}
+                                                {t.rooms.locationOf} {orderIdx + 1} / {properties.length} · {prop.dbId === 7 ? t.search.gokul : prop.dbId === 2 ? t.search.mathura : prop.dbId === 3 ? t.search.vrindavan : shortCity}
                                             </span>
                                             <h2
                                                 id={`location-${prop.dbId}`}
@@ -484,7 +486,7 @@ const Rooms: React.FC = () => {
                                                 </span>
                                                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                                                     <Clock size={14} color="var(--c-maroon)" />
-                                                    Check-in {prop.check_in_time} · Check-out {prop.check_out_time}
+                                                    {t.rooms.checkInLabel} {prop.check_in_time} · {t.rooms.checkOutLabel} {prop.check_out_time}
                                                 </span>
                                                 {prop.contact_phone && (
                                                     <a
@@ -513,20 +515,22 @@ const Rooms: React.FC = () => {
                                     <div className="grid-3">
                                         {visibleTemplates.map(cat => {
                                             const stats = getPropertyCategoryStats(prop.dbId, cat.id);
+                                            const localizedCat = t.rooms.categories[cat.id];
+                                            const localizedCity = prop.dbId === 7 ? t.search.gokul : prop.dbId === 2 ? t.search.mathura : prop.dbId === 3 ? t.search.vrindavan : shortCity;
                                             return (
                                                 <RoomCard
                                                     key={cat.id}
-                                                    title={cat.title}
-                                                    subtitle={cat.subtitle}
-                                                    cityLabel={shortCity}
+                                                    title={localizedCat.title}
+                                                    subtitle={localizedCat.subtitle}
+                                                    cityLabel={localizedCity}
                                                     propertyName={propertyName}
                                                     images={resolveRoomImages(siteSettings, prop.dbId, cat.id, cat.images)}
                                                     availability={stats.availability}
-                                                    capacity={cat.capacity}
-                                                    bedType={cat.bedType}
-                                                    amenities={cat.amenities}
+                                                    capacity={localizedCat.capacity}
+                                                    bedType={localizedCat.bedType}
+                                                    amenities={localizedCat.amenities}
                                                     rate={stats.rate}
-                                                    rateUnit={cat.id === 'hall' ? '/ bed / night' : '/ night'}
+                                                    rateUnit={cat.id === 'hall' ? t.rooms.perBedNight : t.rooms.perNight}
                                                     bookUrl={buildBookUrl(cat.id, prop.dbId)}
                                                 />
                                             );

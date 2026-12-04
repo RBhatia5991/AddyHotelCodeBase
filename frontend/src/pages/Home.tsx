@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BedDouble, Check, ChevronDown, Clock, Compass, HeartHandshake, MapPin, Phone } from 'lucide-react';
 import { BRAND } from '../config/brand';
+import { useLanguage } from '../i18n/LanguageContext';
 import { guestHouseApi, type ApiGuestHouse } from '../services/api';
 import { SITE_MEDIA_DEFAULTS, readCachedSettings, resolveLocationCover, siteMediaApi } from '../services/siteMedia';
 import { LocationCard, Reveal, SearchBar, TestimonialStrip } from '../components/SiteSections';
@@ -39,7 +40,7 @@ const DEFAULT_LOCATIONS: LocationDisplay[] = [
     {
         dbId: 7,
         badge: 'Gokul',
-        name: 'Maa Bandi Guest House',
+        name: 'MBAM Sheetla Mata Guest House',
         description: 'Divine serenity and warm hospitality in the sacred heart of Gokul.',
         image: '/images/guest_house/img_8480.jpg'
     },
@@ -65,65 +66,8 @@ const BADGE_BY_ID: Record<number, string> = {
     3: 'Vrindavan'
 };
 
-const NEARBY_TEMPLES = [
-    {
-        city: 'Gokul',
-        name: 'Sheetla Mata Temple & Yamuna Ghats',
-        distance: '5 min walk',
-        note: 'Quiet morning darshan and evening Yamuna aarti along the ghats.'
-    },
-    {
-        city: 'Gokul',
-        name: 'Raman Reti & Chaurasi Khamba',
-        distance: '10 min drive',
-        note: 'Sacred sandy courtyard and ancient pillared shrine in Mahavan.'
-    },
-    {
-        city: 'Mathura',
-        name: 'Sri Krishna Janmabhoomi',
-        distance: '10 min drive',
-        note: 'The revered birthplace temple complex in the heart of Mathura.'
-    },
-    {
-        city: 'Mathura',
-        name: 'Dwarkadhish Temple & Vishram Ghat',
-        distance: '12 min drive',
-        note: 'Historic riverside ghat and vibrant temple festivities.'
-    },
-    {
-        city: 'Vrindavan',
-        name: 'Banke Bihari Temple',
-        distance: '5 min walk',
-        note: 'Beloved shrine nestled in the serene lanes of old Vrindavan.'
-    },
-    {
-        city: 'Vrindavan',
-        name: 'Prem Mandir & ISKCON Vrindavan',
-        distance: '7 min drive',
-        note: 'Illuminated white marble temple and peaceful evening kirtan.'
-    }
-];
-
-const FAQS = [
-    {
-        q: 'How are specific room numbers assigned?',
-        a: 'Bookings are confirmed by room category (AC Room, Non-AC Room, or Hall / Dormitory) at your chosen location. Our front desk allocates your exact room number upon check-in so every room is freshly prepared.'
-    },
-    {
-        q: 'What are the check-in and check-out timings?',
-        a: 'Standard check-in is 12:00 PM (1:00 PM in Mathura) and check-out is 11:00 AM (10:00 AM in Vrindavan). Our reception desk is open 24 hours for late train or bus arrivals.'
-    },
-    {
-        q: 'How do I avail the complimentary breakfast offer?',
-        a: 'Guests who book at least 3 months before their check-in date receive complimentary breakfast during their stay. You can also call our front desk directly for early-booking packages and temple transport.'
-    },
-    {
-        q: 'Are large pilgrimage groups and families accommodated?',
-        a: 'Yes. In addition to private AC and Non-AC rooms, each property offers spacious Hall / Dormitory stays suitable for 8 to 15 guests, with extra bedding and secure storage.'
-    }
-];
-
 const Home: React.FC = () => {
+    const { language, t } = useLanguage();
     const [settings, setSettings] = useState<Record<string, string>>(() => readCachedSettings());
     const [rawProperties, setRawProperties] = useState<ApiGuestHouse[]>([]);
     const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -153,11 +97,18 @@ const Home: React.FC = () => {
         return () => window.removeEventListener('site-media-updated', onMediaUpdated);
     }, []);
 
+    const cityLabelById = (dbId: number, fallbackCity: string) => {
+        if (dbId === 7) return t.search.gokul;
+        if (dbId === 2) return t.search.mathura;
+        if (dbId === 3) return t.search.vrindavan;
+        return fallbackCity;
+    };
+
     const locations: LocationDisplay[] = rawProperties.length > 0
         ? rawProperties.map((prop, idx) => {
             const fallback = DEFAULT_LOCATIONS.find(d => d.dbId === prop.dbId) || DEFAULT_LOCATIONS[idx % DEFAULT_LOCATIONS.length];
             const dbId = prop.dbId || fallback.dbId;
-            const shortCity = BADGE_BY_ID[dbId] || (prop.city?.split(',')[0]?.trim()) || fallback.badge;
+            const shortCity = cityLabelById(dbId, BADGE_BY_ID[dbId] || (prop.city?.split(',')[0]?.trim()) || fallback.badge);
             return {
                 dbId,
                 badge: shortCity,
@@ -168,20 +119,24 @@ const Home: React.FC = () => {
         })
         : DEFAULT_LOCATIONS.map(loc => ({
             ...loc,
+            badge: cityLabelById(loc.dbId, loc.badge),
             image: resolveLocationCover(settings, loc.dbId, loc.image, loc.image)
         }));
 
     const heroImage = settings.heroBgImage || SITE_MEDIA_DEFAULTS.heroBgImage;
     const highlightsWithMedia = HIGHLIGHTS.map((item, idx) => {
         const settingKey = idx === 0 ? 'highlight1Image' : idx === 1 ? 'highlight2Image' : 'highlight3Image';
+        const tr = t.home.highlights[idx];
         return {
             ...item,
+            title: tr ? tr.title : item.title,
+            description: tr ? tr.description : item.description,
             image: settings[settingKey] || item.image
         };
     });
 
-    const offer1 = settings['offer1Details'] || 'Free breakfast for early bookings';
-    const offer2 = settings['offer2Details'] || 'Complimentary transport to local temples';
+    const offer1 = language === 'en' ? (settings['offer1Details'] || t.home.offer1) : t.home.offer1;
+    const offer2 = language === 'en' ? (settings['offer2Details'] || t.home.offer2) : t.home.offer2;
 
     return (
         <div className="home">
@@ -189,17 +144,15 @@ const Home: React.FC = () => {
             <section className="hero" aria-label="Welcome">
                 <img
                     src={heroImage}
-                    alt={`${BRAND.name} exterior in Gokul, Mathura`}
+                    alt={`${t.brand.name} exterior in Gokul, Mathura`}
                     width={1600}
                     height={1067}
                     className="hero-bg"
                 />
                 <div className="hero-content">
-                    <span className="eyebrow">Stay in the heart of Braj</span>
-                    <h1>Rest peacefully, close to the temples</h1>
-                    <p>
-                        Clean, comfortable rooms and warm hospitality across Gokul, Mathura and Vrindavan.
-                    </p>
+                    <span className="eyebrow">{t.home.heroEyebrow}</span>
+                    <h1>{t.home.heroTitle}</h1>
+                    <p>{t.home.heroSubtitle}</p>
                 </div>
             </section>
 
@@ -211,7 +164,7 @@ const Home: React.FC = () => {
                 <div className="offers-banner">
                     <div>
                         <h3 style={{ fontSize: '1.3rem', color: 'var(--c-maroon)', marginBottom: 4 }}>
-                            Direct booking offers
+                            {t.home.offersTitle}
                         </h3>
                         <div className="offers-list">
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -227,7 +180,7 @@ const Home: React.FC = () => {
                         className="btn-outline"
                         style={{ background: 'var(--c-surface)', whiteSpace: 'nowrap' }}
                     >
-                        <Phone size={14} /> Call to book · {BRAND.phone}
+                        <Phone size={14} /> {t.home.callToBook} · {BRAND.phone}
                     </a>
                 </div>
             </div>
@@ -235,8 +188,8 @@ const Home: React.FC = () => {
             {/* Why Stay With Us */}
             <section className="section" aria-labelledby="why-stay-title">
                 <div className="container" style={{ textAlign: 'center' }}>
-                    <span className="eyebrow">Why stay with us</span>
-                    <h2 id="why-stay-title" className="section-title">A simple, restful stay</h2>
+                    <span className="eyebrow">{t.home.whyEyebrow}</span>
+                    <h2 id="why-stay-title" className="section-title">{t.home.whyTitle}</h2>
                     <div className="grid-3" style={{ marginTop: 32, textAlign: 'left' }}>
                         {highlightsWithMedia.map((item) => {
                             const Icon = item.icon;
@@ -283,16 +236,16 @@ const Home: React.FC = () => {
                 <div className="container">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 16, marginBottom: 32 }}>
                         <div>
-                            <span className="eyebrow">Our properties</span>
+                            <span className="eyebrow">{t.home.propertiesEyebrow}</span>
                             <h2 id="properties-title" className="section-title" style={{ marginBottom: 0 }}>
-                                Three holy locations
+                                {t.home.propertiesTitle}
                             </h2>
                         </div>
                         <Link
                             to="/rooms"
                             style={{ fontSize: 14, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6 }}
                         >
-                            View all rooms <ArrowRight size={15} />
+                            {t.home.viewAllRooms} <ArrowRight size={15} />
                         </Link>
                     </div>
 
@@ -319,15 +272,15 @@ const Home: React.FC = () => {
             <section className="section" aria-labelledby="nearby-title">
                 <div className="container">
                     <div style={{ textAlign: 'center', maxWidth: 620, margin: '0 auto 36px' }}>
-                        <span className="eyebrow">Nearby temples &amp; attractions</span>
-                        <h2 id="nearby-title" className="section-title">Minutes from sacred darshan</h2>
+                        <span className="eyebrow">{t.home.nearbyEyebrow}</span>
+                        <h2 id="nearby-title" className="section-title">{t.home.nearbyTitle}</h2>
                         <p className="muted" style={{ fontSize: 14.5 }}>
-                            Each guest house is located close to key temples and ghats across Gokul, Mathura and Vrindavan.
+                            {t.home.nearbySubtitle}
                         </p>
                     </div>
 
                     <div className="grid-3">
-                        {NEARBY_TEMPLES.map((spot) => (
+                        {t.home.nearbySpots.map((spot) => (
                             <Reveal key={spot.name} style={{ height: '100%' }}>
                                 <div className="card" style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 8 }}>
                                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -339,7 +292,7 @@ const Home: React.FC = () => {
                                     <h3 style={{ fontSize: '1.3rem', marginTop: 4 }}>{spot.name}</h3>
                                     <p className="muted" style={{ fontSize: 13.5, flex: 1 }}>{spot.note}</p>
                                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: 'var(--c-maroon)', fontWeight: 500, marginTop: 4 }}>
-                                        <Compass size={13} /> Easy e-rickshaw &amp; shuttle access
+                                        <Compass size={13} /> {t.home.easyAccess}
                                     </div>
                                 </div>
                             </Reveal>
@@ -352,15 +305,15 @@ const Home: React.FC = () => {
             <section className="section" style={{ paddingTop: 16 }} aria-labelledby="faq-title">
                 <div className="container" style={{ maxWidth: 820 }}>
                     <div style={{ textAlign: 'center', marginBottom: 32 }}>
-                        <span className="eyebrow">Good to know</span>
-                        <h2 id="faq-title" className="section-title">Frequently asked questions</h2>
+                        <span className="eyebrow">{t.home.faqEyebrow}</span>
+                        <h2 id="faq-title" className="section-title">{t.home.faqTitle}</h2>
                     </div>
 
                     <div className="card" style={{ padding: '8px 28px' }}>
-                        {FAQS.map((item, idx) => {
+                        {t.home.faqs.map((item, idx) => {
                             const isOpen = openFaq === idx;
                             return (
-                                <div key={item.q} className="faq-item" style={idx === FAQS.length - 1 ? { borderBottom: 'none' } : undefined}>
+                                <div key={item.q} className="faq-item" style={idx === t.home.faqs.length - 1 ? { borderBottom: 'none' } : undefined}>
                                     <button
                                         type="button"
                                         aria-expanded={isOpen}

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { roomApi, bookingApi, type ApiRoom, type CreateBookingPayload } from '../services/api';
 import { readCachedSettings, resolveRoomImages, siteMediaApi } from '../services/siteMedia';
+import { useLanguage } from '../i18n/LanguageContext';
 
 export interface GuestInfo {
     id: string;
@@ -29,6 +30,7 @@ const ID_TYPES = [
 ];
 
 const BookingFlow: React.FC = () => {
+    const { t } = useLanguage();
     const { roomId, categoryType } = useParams();
     const [searchParams] = useSearchParams();
     const propertyId = searchParams.get('propertyId') || searchParams.get('guestHouseId');
@@ -523,7 +525,7 @@ const BookingFlow: React.FC = () => {
                 {/* Step Heading */}
                 <div style={{ marginBottom: '25px' }}>
                     <h3 style={{ color: 'var(--primary-color)', margin: '0 0 6px', fontSize: '1.35rem' }}>
-                        {step === 1 ? '1. Select Dates & Guest Details' : step === 2 ? '2. Review & Payment' : '3. Booking Confirmed'}
+                        {step === 1 ? `1. ${t.booking.stayDetails} & ${t.booking.guestDetails}` : step === 2 ? `2. ${t.booking.paymentSummary}` : `3. ${t.booking.completeBooking}`}
                     </h3>
                     <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '13.5px' }}>
                         {step === 1 && 'Enter your travel dates and mandatory guest verification details.'}
@@ -576,13 +578,13 @@ const BookingFlow: React.FC = () => {
                                 color: 'var(--text-primary)' 
                             }}>
                                 <Calendar size={18} style={{ color: 'var(--primary-color)' }} />
-                                Stay Duration
+                                {t.booking.stayDetails}
                             </h4>
 
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
                                 <div>
                                     <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, fontSize: '13px' }}>
-                                        Check-in Date *
+                                        {t.search.checkIn} *
                                     </label>
                                     <input 
                                         type="date" 
@@ -633,8 +635,8 @@ const BookingFlow: React.FC = () => {
                                 justifyContent: 'space-between',
                                 fontSize: '13.5px'
                             }}>
-                                <span>Duration: <strong>{nights} night{nights > 1 ? 's' : ''}</strong></span>
-                                <span>Total Estimated: <strong style={{ color: 'var(--primary-color)' }}>₹{totalAmount}</strong></span>
+                                <span>{t.booking.stayDetails}: <strong>{nights} {t.booking.nights}</strong></span>
+                                <span>{t.booking.totalAmount}: <strong style={{ color: 'var(--primary-color)' }}>₹{totalAmount}</strong></span>
                             </div>
                         </div>
 
@@ -1837,7 +1839,7 @@ const BookingFlow: React.FC = () => {
 
                         <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
                             <Link to="/guest-dashboard" className="btn" style={{ padding: '10px 20px' }}>
-                                View in My Bookings
+                                {t.nav.myBookings}
                             </Link>
                             <Link to="/rooms" style={{ 
                                 padding: '10px 20px', 

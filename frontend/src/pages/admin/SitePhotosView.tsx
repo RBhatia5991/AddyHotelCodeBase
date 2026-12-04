@@ -1,19 +1,31 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
     Building2, BedDouble, Image as ImageIcon, Upload, RotateCcw,
-    Save, Check, Sparkles, ChevronDown, ChevronUp, Loader2
+    Save, Check, Sparkles, ChevronDown, ChevronUp, Loader2, UserRound,
+    Compass, PlusCircle, Trash2
 } from 'lucide-react';
+import { BRAND } from '../../config/brand';
 import { useAdminData } from '../../context/AdminDataContext';
 import { GUEST_HOUSE_PHOTOS } from '../../data/drivePhotos';
-import { SITE_MEDIA_DEFAULTS, isBlockedPortrait, siteMediaApi } from '../../services/siteMedia';
+import {
+    SITE_MEDIA_DEFAULTS, isBlockedPortrait, parseSiteGuides,
+    siteMediaApi, type SiteGuide
+} from '../../services/siteMedia';
 
-type MediaTab = 'locations' | 'rooms' | 'hero';
+type MediaTab = 'locations' | 'rooms' | 'hero' | 'manager' | 'guides';
 
 const GALLERY_CHOICES = [
     { label: 'Prem Mandir Temple', url: '/images/temple_bg_clean.jpg' },
     ...GUEST_HOUSE_PHOTOS
         .filter(p => !isBlockedPortrait(p.url))
         .map(p => ({ label: p.filename, url: p.url }))
+];
+
+const MANAGER_GALLERY_CHOICES = [
+    ...GUEST_HOUSE_PHOTOS
+        .filter(p => isBlockedPortrait(p.url))
+        .map(p => ({ label: p.filename, url: p.url })),
+    ...GALLERY_CHOICES
 ];
 
 interface PhotoSlotCardProps {
@@ -24,6 +36,8 @@ interface PhotoSlotCardProps {
     onChange: (url: string) => void;
     onUpload: (file: File) => Promise<void>;
     isUploading: boolean;
+    galleryChoices?: Array<{ label: string; url: string }>;
+    imagePosition?: string;
 }
 
 const PhotoSlotCard: React.FC<PhotoSlotCardProps> = ({
@@ -33,7 +47,9 @@ const PhotoSlotCard: React.FC<PhotoSlotCardProps> = ({
     defaultValue,
     onChange,
     onUpload,
-    isUploading
+    isUploading,
+    galleryChoices = GALLERY_CHOICES,
+    imagePosition = 'center'
 }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [galleryOpen, setGalleryOpen] = useState(false);
@@ -53,7 +69,7 @@ const PhotoSlotCard: React.FC<PhotoSlotCardProps> = ({
                 <img
                     src={previewSrc}
                     alt={title}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: imagePosition, display: 'block' }}
                     onError={(e) => {
                         const target = e.currentTarget;
                         if (target.src !== defaultValue) target.src = defaultValue;
@@ -148,7 +164,7 @@ const PhotoSlotCard: React.FC<PhotoSlotCardProps> = ({
                         }}
                     >
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(76px, 1fr))', gap: 8 }}>
-                            {GALLERY_CHOICES.map((photo) => {
+                            {galleryChoices.map((photo) => {
                                 const selected = previewSrc === photo.url;
                                 return (
                                     <button
@@ -212,6 +228,7 @@ export const SitePhotosView: React.FC = () => {
     const [roomScope, setRoomScope] = useState<'all' | number>('all');
     const [settings, setSettings] = useState<Record<string, string>>({});
     const [propertyCovers, setPropertyCovers] = useState<Record<number, string>>({});
+    const [guides, setGuides] = useState<SiteGuide[]>([]);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [uploadingKey, setUploadingKey] = useState<string | null>(null);
@@ -221,6 +238,7 @@ export const SitePhotosView: React.FC = () => {
         siteMediaApi.getSettings().then(data => {
             if (!mounted) return;
             setSettings(data);
+            setGuides(parseSiteGuides(data));
             setLoading(false);
         });
         return () => { mounted = false; };
@@ -258,11 +276,40 @@ export const SitePhotosView: React.FC = () => {
         setSettings(prev => ({ ...prev, [key]: val }));
     };
 
+    const handleAddGuide = () => {
+        const newGuide: SiteGuide = {
+            id: `guide-${Date.now()}`,
+            name: '',
+            role: 'Local Temple Guide',
+            city: 'Gokul',
+            phone: '',
+            languages: 'Hindi, English',
+            experience: '',
+            bio: '',
+            photo: ''
+        };
+        setGuides(prev => [...prev, newGuide]);
+    };
+
+    const handleUpdateGuide = (id: string, patch: Partial<SiteGuide>) => {
+        setGuides(prev => prev.map(g => (g.id === id ? { ...g, ...patch } : g)));
+    };
+
+    const handleDeleteGuide = (id: string) => {
+        setGuides(prev => prev.filter(g => g.id !== id));
+    };
+
     const handleSaveAll = async () => {
         setSaving(true);
         try {
-            // 1. Build settings payload including location cover keys
-            const payload: Record<string, string> = { ...settings };
+            // 1. Build settings payload including location cover keys & guides
+            const cleanedGuides = guides
+                .map(g => ({ ...g, name: g.name.trim() }))
+                .filter(g => g.name.length > 0);
+            const payload: Record<string, string> = {
+                ...settings,
+                siteGuides: JSON.stringify(cleanedGuides)
+            };
             Object.entries(propertyCovers).forEach(([dbIdStr, coverUrl]) => {
                 if (coverUrl) {
                     payload[`locationCover_${dbIdStr}`] = coverUrl;
@@ -270,6 +317,7 @@ export const SitePhotosView: React.FC = () => {
             });
 
             await siteMediaApi.saveSettings(payload);
+            setGuides(cleanedGuides);
 
             // 2. Also update cover_image_url on each modified property in GuestHouse table
             for (const prop of properties) {
@@ -361,6 +409,22 @@ export const SitePhotosView: React.FC = () => {
                     style={{ background: activeTab === 'hero' ? undefined : 'var(--c-surface)' }}
                 >
                     <Sparkles size={15} /> Hero &amp; Highlight Cards
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setActiveTab('manager')}
+                    className={activeTab === 'manager' ? 'btn' : 'btn-outline'}
+                    style={{ background: activeTab === 'manager' ? undefined : 'var(--c-surface)' }}
+                >
+                    <UserRound size={15} /> Manager Photo &amp; Info
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setActiveTab('guides')}
+                    className={activeTab === 'guides' ? 'btn' : 'btn-outline'}
+                    style={{ background: activeTab === 'guides' ? undefined : 'var(--c-surface)' }}
+                >
+                    <Compass size={15} /> Our Guides ({guides.length})
                 </button>
             </div>
 
@@ -561,6 +625,342 @@ export const SitePhotosView: React.FC = () => {
                                     />
                                 </div>
                             </div>
+                        </div>
+                    )}
+                    {/* TAB 4: MANAGER PHOTO & CONTACT INFO */}
+                    {activeTab === 'manager' && (
+                        <div
+                            style={{
+                                display: 'grid',
+                                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))',
+                                gap: 24,
+                                alignItems: 'start'
+                            }}
+                        >
+                            <PhotoSlotCard
+                                title="Manager Profile Photo"
+                                subtitle="Shown on the Contact page Manager Information card"
+                                value={settings.managerPhoto || ''}
+                                defaultValue={SITE_MEDIA_DEFAULTS.managerPhoto}
+                                onChange={(url) => setSettingField('managerPhoto', url)}
+                                onUpload={(file) => handleUploadForKey('managerPhoto', file, (url) => setSettingField('managerPhoto', url))}
+                                isUploading={uploadingKey === 'managerPhoto'}
+                                galleryChoices={MANAGER_GALLERY_CHOICES}
+                                imagePosition="center top"
+                            />
+
+                            <div className="card" style={{ padding: 26, display: 'grid', gap: 14 }}>
+                                <div>
+                                    <h3 style={{ fontSize: '1.35rem', color: 'var(--c-text)', margin: '0 0 4px' }}>
+                                        Manager Contact Details
+                                    </h3>
+                                    <p className="muted" style={{ fontSize: 13, margin: 0 }}>
+                                        Optional overrides displayed alongside the manager&apos;s photo on the Contact page.
+                                    </p>
+                                </div>
+
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                                    <div>
+                                        <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, marginBottom: 5 }}>Manager Name</label>
+                                        <input
+                                            type="text"
+                                            value={settings.managerName ?? ''}
+                                            onChange={(e) => setSettingField('managerName', e.target.value)}
+                                            placeholder={BRAND.manager.name}
+                                            style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--c-border)', background: 'var(--c-bg)', color: 'var(--c-text)', fontSize: 13.5 }}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, marginBottom: 5 }}>Role / Title</label>
+                                        <input
+                                            type="text"
+                                            value={settings.managerTitle ?? ''}
+                                            onChange={(e) => setSettingField('managerTitle', e.target.value)}
+                                            placeholder={BRAND.manager.title}
+                                            style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--c-border)', background: 'var(--c-bg)', color: 'var(--c-text)', fontSize: 13.5 }}
+                                        />
+                                    </div>
+                                </div>
+
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                                    <div>
+                                        <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, marginBottom: 5 }}>Direct Phone</label>
+                                        <input
+                                            type="text"
+                                            value={settings.managerPhone ?? ''}
+                                            onChange={(e) => setSettingField('managerPhone', e.target.value)}
+                                            placeholder={BRAND.manager.phone}
+                                            style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--c-border)', background: 'var(--c-bg)', color: 'var(--c-text)', fontSize: 13.5 }}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, marginBottom: 5 }}>Email</label>
+                                        <input
+                                            type="email"
+                                            value={settings.managerEmail ?? ''}
+                                            onChange={(e) => setSettingField('managerEmail', e.target.value)}
+                                            placeholder={BRAND.manager.email}
+                                            style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--c-border)', background: 'var(--c-bg)', color: 'var(--c-text)', fontSize: 13.5 }}
+                                        />
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, marginBottom: 5 }}>Availability Hours</label>
+                                    <input
+                                        type="text"
+                                        value={settings.managerHours ?? ''}
+                                        onChange={(e) => setSettingField('managerHours', e.target.value)}
+                                        placeholder={BRAND.manager.hours}
+                                        style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--c-border)', background: 'var(--c-bg)', color: 'var(--c-text)', fontSize: 13.5 }}
+                                    />
+                                </div>
+
+                                <div>
+                                    <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, marginBottom: 5 }}>Welcome Note</label>
+                                    <textarea
+                                        rows={3}
+                                        value={settings.managerNote ?? ''}
+                                        onChange={(e) => setSettingField('managerNote', e.target.value)}
+                                        placeholder={BRAND.manager.note}
+                                        style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--c-border)', background: 'var(--c-bg)', color: 'var(--c-text)', fontSize: 13.5, resize: 'vertical' }}
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                    {/* TAB 5: OUR GUIDES */}
+                    {activeTab === 'guides' && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+                            <div
+                                className="card"
+                                style={{
+                                    padding: '16px 22px',
+                                    display: 'flex',
+                                    flexWrap: 'wrap',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    gap: 12
+                                }}
+                            >
+                                <div>
+                                    <h3 style={{ fontSize: '1.25rem', color: 'var(--c-text)', margin: '0 0 2px' }}>
+                                        Manage Local Temple Guides
+                                    </h3>
+                                    <p className="muted" style={{ fontSize: 13, margin: 0 }}>
+                                        Add guides, upload their photo, and edit contact details displayed under &ldquo;Our Guides&rdquo; on the Contact page.
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={handleAddGuide}
+                                    className="btn"
+                                    style={{ padding: '9px 18px', fontSize: 13 }}
+                                >
+                                    <PlusCircle size={15} /> Add Guide
+                                </button>
+                            </div>
+
+                            {guides.length === 0 ? (
+                                <div className="card" style={{ padding: 36, textAlign: 'center' }}>
+                                    <p className="muted" style={{ marginBottom: 14 }}>No guides added yet.</p>
+                                    <button type="button" onClick={handleAddGuide} className="btn">
+                                        <PlusCircle size={15} /> Add Your First Guide
+                                    </button>
+                                </div>
+                            ) : (
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 440px), 1fr))', gap: 20 }}>
+                                    {guides.map((guide, index) => {
+                                        const uploadKey = `guide-${guide.id}`;
+                                        const isUploading = uploadingKey === uploadKey;
+                                        return (
+                                            <div key={guide.id} className="card" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                                                        {guide.photo ? (
+                                                            <img
+                                                                src={guide.photo}
+                                                                alt={guide.name || `Guide ${index + 1}`}
+                                                                style={{
+                                                                    width: 64,
+                                                                    height: 64,
+                                                                    borderRadius: '50%',
+                                                                    objectFit: 'cover',
+                                                                    objectPosition: 'center top',
+                                                                    border: '2px solid var(--c-gold)',
+                                                                    flexShrink: 0
+                                                                }}
+                                                            />
+                                                        ) : (
+                                                            <div
+                                                                style={{
+                                                                    width: 64,
+                                                                    height: 64,
+                                                                    borderRadius: '50%',
+                                                                    background: 'var(--c-maroon-soft)',
+                                                                    color: 'var(--c-maroon)',
+                                                                    display: 'flex',
+                                                                    alignItems: 'center',
+                                                                    justifyContent: 'center',
+                                                                    flexShrink: 0,
+                                                                    border: '1px solid var(--c-border)'
+                                                                }}
+                                                            >
+                                                                <UserRound size={26} />
+                                                            </div>
+                                                        )}
+                                                        <div>
+                                                            <strong style={{ fontSize: 15, color: 'var(--c-text)' }}>
+                                                                {guide.name || `New Guide #${index + 1}`}
+                                                            </strong>
+                                                            <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
+                                                                <label
+                                                                    className="btn-outline"
+                                                                    style={{
+                                                                        padding: '5px 12px',
+                                                                        fontSize: 12,
+                                                                        cursor: isUploading ? 'wait' : 'pointer',
+                                                                        opacity: isUploading ? 0.6 : 1
+                                                                    }}
+                                                                >
+                                                                    {isUploading ? <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> : <Upload size={13} />}
+                                                                    {isUploading ? 'Uploading…' : 'Upload Photo'}
+                                                                    <input
+                                                                        type="file"
+                                                                        accept="image/jpeg,image/png,image/webp,image/gif"
+                                                                        disabled={isUploading}
+                                                                        style={{ display: 'none' }}
+                                                                        onChange={async (e) => {
+                                                                            const file = e.target.files?.[0];
+                                                                            if (!file) return;
+                                                                            await handleUploadForKey(uploadKey, file, (url) =>
+                                                                                handleUpdateGuide(guide.id, { photo: url })
+                                                                            );
+                                                                            e.target.value = '';
+                                                                        }}
+                                                                    />
+                                                                </label>
+                                                                {guide.photo && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleUpdateGuide(guide.id, { photo: '' })}
+                                                                        className="btn-outline"
+                                                                        style={{ padding: '5px 10px', fontSize: 12 }}
+                                                                        title="Remove photo"
+                                                                    >
+                                                                        <RotateCcw size={12} /> Clear
+                                                                    </button>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleDeleteGuide(guide.id)}
+                                                        title="Remove guide"
+                                                        className="btn-outline"
+                                                        style={{ padding: '6px 10px', color: 'var(--c-danger)', borderColor: 'var(--c-border)' }}
+                                                    >
+                                                        <Trash2 size={14} />
+                                                    </button>
+                                                </div>
+
+                                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                                                    <div>
+                                                        <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>Guide Name *</label>
+                                                        <input
+                                                            type="text"
+                                                            value={guide.name}
+                                                            onChange={(e) => handleUpdateGuide(guide.id, { name: e.target.value })}
+                                                            placeholder="e.g. Pandit Suresh Goswami"
+                                                            style={{ width: '100%', padding: '8px 11px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--c-border)', background: 'var(--c-bg)', color: 'var(--c-text)', fontSize: 13 }}
+                                                        />
+                                                    </div>
+                                                    <div>
+                                                        <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>Role / Specialty</label>
+                                                        <input
+                                                            type="text"
+                                                            value={guide.role}
+                                                            onChange={(e) => handleUpdateGuide(guide.id, { role: e.target.value })}
+                                                            placeholder="e.g. Temple & Parikrama Guide"
+                                                            style={{ width: '100%', padding: '8px 11px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--c-border)', background: 'var(--c-bg)', color: 'var(--c-text)', fontSize: 13 }}
+                                                        />
+                                                    </div>
+                                                </div>
+
+                                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                                                    <div>
+                                                        <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>Location / City</label>
+                                                        <input
+                                                            type="text"
+                                                            value={guide.city}
+                                                            onChange={(e) => handleUpdateGuide(guide.id, { city: e.target.value })}
+                                                            placeholder="Gokul, Mathura, Vrindavan"
+                                                            style={{ width: '100%', padding: '8px 11px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--c-border)', background: 'var(--c-bg)', color: 'var(--c-text)', fontSize: 13 }}
+                                                        />
+                                                    </div>
+                                                    <div>
+                                                        <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>Phone Number</label>
+                                                        <input
+                                                            type="tel"
+                                                            value={guide.phone}
+                                                            onChange={(e) => handleUpdateGuide(guide.id, { phone: e.target.value })}
+                                                            placeholder="+91 98765 43211"
+                                                            style={{ width: '100%', padding: '8px 11px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--c-border)', background: 'var(--c-bg)', color: 'var(--c-text)', fontSize: 13 }}
+                                                        />
+                                                    </div>
+                                                </div>
+
+                                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                                                    <div>
+                                                        <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>Languages</label>
+                                                        <input
+                                                            type="text"
+                                                            value={guide.languages}
+                                                            onChange={(e) => handleUpdateGuide(guide.id, { languages: e.target.value })}
+                                                            placeholder="Hindi, English"
+                                                            style={{ width: '100%', padding: '8px 11px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--c-border)', background: 'var(--c-bg)', color: 'var(--c-text)', fontSize: 13 }}
+                                                        />
+                                                    </div>
+                                                    <div>
+                                                        <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>Experience</label>
+                                                        <input
+                                                            type="text"
+                                                            value={guide.experience}
+                                                            onChange={(e) => handleUpdateGuide(guide.id, { experience: e.target.value })}
+                                                            placeholder="e.g. 12+ years"
+                                                            style={{ width: '100%', padding: '8px 11px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--c-border)', background: 'var(--c-bg)', color: 'var(--c-text)', fontSize: 13 }}
+                                                        />
+                                                    </div>
+                                                </div>
+
+                                                <div>
+                                                    <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>Photo URL (optional)</label>
+                                                    <input
+                                                        type="text"
+                                                        value={guide.photo}
+                                                        onChange={(e) => handleUpdateGuide(guide.id, { photo: e.target.value })}
+                                                        placeholder="Upload above or paste an image URL"
+                                                        style={{ width: '100%', padding: '8px 11px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--c-border)', background: 'var(--c-bg)', color: 'var(--c-text)', fontSize: 12.5 }}
+                                                    />
+                                                </div>
+
+                                                <div>
+                                                    <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>Short Bio</label>
+                                                    <textarea
+                                                        rows={2}
+                                                        value={guide.bio}
+                                                        onChange={(e) => handleUpdateGuide(guide.id, { bio: e.target.value })}
+                                                        placeholder="Temples covered, specialties, etc."
+                                                        style={{ width: '100%', padding: '8px 11px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--c-border)', background: 'var(--c-bg)', color: 'var(--c-text)', fontSize: 13, resize: 'vertical' }}
+                                                    />
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
                         </div>
                     )}
                 </>

@@ -7,10 +7,12 @@ import {
     AlertTriangle, RefreshCw
 } from 'lucide-react';
 import { bookingApi, type ApiBooking } from '../services/api';
+import { useLanguage } from '../i18n/LanguageContext';
 
 type BookingTab = 'all' | 'present' | 'future' | 'past' | 'cancelled';
 
 const GuestDashboard: React.FC = () => {
+    const { t } = useLanguage();
     const navigate = useNavigate();
 
     // User session
@@ -251,7 +253,7 @@ const GuestDashboard: React.FC = () => {
                     <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                             <h1 style={{ margin: 0, fontSize: '1.75rem', fontWeight: 700, color: '#fff' }}>
-                                Welcome back, {userFullName}!
+                                {t.guestDashboard.title} · {userFullName}
                             </h1>
                             <span style={{
                                 backgroundColor: 'rgba(255, 255, 255, 0.22)',
@@ -291,7 +293,7 @@ const GuestDashboard: React.FC = () => {
                             transition: 'all 0.2s ease'
                         }}
                     >
-                        <BedDouble size={17} /> + Book Another Room
+                        <BedDouble size={17} /> + {t.guestDashboard.bookNewRoom}
                     </Link>
                 </div>
             </div>
@@ -454,7 +456,7 @@ const GuestDashboard: React.FC = () => {
                             transition: 'all 0.2s ease'
                         }}
                     >
-                        All Bookings ({counts.all})
+                        {t.guestDashboard.allBookings} ({counts.all})
                     </button>
                     <button
                         type="button"
@@ -480,7 +482,7 @@ const GuestDashboard: React.FC = () => {
                             borderRadius: '50%',
                             backgroundColor: activeTab === 'present' ? '#fff' : '#2e7d32'
                         }} />
-                        Present / Active ({counts.present})
+                        {t.guestDashboard.currentStay} ({counts.present})
                     </button>
                     <button
                         type="button"
@@ -497,7 +499,7 @@ const GuestDashboard: React.FC = () => {
                             transition: 'all 0.2s ease'
                         }}
                     >
-                        Future / Upcoming ({counts.future})
+                        {t.guestDashboard.upcoming} ({counts.future})
                     </button>
                     <button
                         type="button"
@@ -514,7 +516,7 @@ const GuestDashboard: React.FC = () => {
                             transition: 'all 0.2s ease'
                         }}
                     >
-                        Past Stays ({counts.past})
+                        {t.guestDashboard.pastStays} ({counts.past})
                     </button>
                     {counts.cancelled > 0 && (
                         <button
@@ -532,7 +534,7 @@ const GuestDashboard: React.FC = () => {
                                 transition: 'all 0.2s ease'
                             }}
                         >
-                            Cancelled ({counts.cancelled})
+                            {t.guestDashboard.cancelled} ({counts.cancelled})
                         </button>
                     )}
                 </div>
@@ -597,7 +599,7 @@ const GuestDashboard: React.FC = () => {
                         const nights = calculateNights(b.checkInDate, b.checkOutDate);
                         const roomNumber = b.room?.roomNumber || `Room #${b.roomId}`;
                         const categoryName = b.room?.category?.name === 'ac' ? 'AC Room' : b.room?.category?.name === 'hall' ? 'Hall / Dormitory' : 'Non-AC Room';
-                        const hotelName = b.room?.guestHouse?.hotel_name || b.guestHouse?.hotel_name || 'Maa Bandi Guest House - Gokul';
+                        const hotelName = b.room?.guestHouse?.hotel_name || b.guestHouse?.hotel_name || 'MBAM Sheetla Mata Guest House - Gokul';
                         const hotelAddress = b.room?.guestHouse?.address_line || b.guestHouse?.address_line || 'Main Parikrama Marg, Gokul, Mathura';
                         const isCancelled = timing === 'cancelled';
                         const isPresent = timing === 'present';
@@ -954,7 +956,7 @@ const GuestDashboard: React.FC = () => {
                     </h3>
                     <p style={{ color: 'var(--text-secondary)', fontSize: '13.5px', lineHeight: 1.5, marginBottom: '22px' }}>
                         {activeTab === 'all'
-                            ? 'You have not reserved any rooms yet. Experience divine serenity and warm hospitality at Maa Bandi Guest House in Gokul.'
+                            ? 'You have not reserved any rooms yet. Experience divine serenity and warm hospitality at MBAM Sheetla Mata Guest House in Gokul.'
                             : activeTab === 'present'
                                 ? 'When your check-in date arrives, your active room key and in-house stay details will appear here.'
                                 : 'Explore our AC rooms, non-AC rooms, or family dormitory halls for your next pilgrimage.'}
@@ -1029,7 +1031,7 @@ const GuestDashboard: React.FC = () => {
                                         Booking Confirmation Voucher
                                     </h3>
                                     <span style={{ fontSize: '12px', opacity: 0.9 }}>
-                                        Maa Bandi Guest House, Gokul, Mathura
+                                        MBAM Sheetla Mata Guest House, Gokul, Mathura
                                     </span>
                                 </div>
                                 <button
@@ -1087,7 +1089,7 @@ const GuestDashboard: React.FC = () => {
                                     </h4>
                                     <div style={{ fontSize: '13.5px', lineHeight: 1.6 }}>
                                         <div><strong>Room:</strong> {selectedBooking.room?.roomNumber ? `Room ${selectedBooking.room.roomNumber}` : `#${selectedBooking.roomId}`} ({selectedBooking.room?.category?.name?.toUpperCase() || 'Standard'})</div>
-                                        <div><strong>Guest House:</strong> {selectedBooking.room?.guestHouse?.hotel_name || selectedBooking.guestHouse?.hotel_name || 'Maa Bandi Guest House - Gokul'}</div>
+                                        <div><strong>Guest House:</strong> {selectedBooking.room?.guestHouse?.hotel_name || selectedBooking.guestHouse?.hotel_name || 'MBAM Sheetla Mata Guest House - Gokul'}</div>
                                         <div><strong>Location:</strong> {selectedBooking.room?.guestHouse?.address_line || 'Main Parikrama Marg, Near Sheetala Maa Bus Stand, Gokul'}</div>
                                     </div>
                                 </div>
